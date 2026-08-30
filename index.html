@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>산양유 맞춤배합 추천 MVP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===== 화면 1: 랜딩 ===== -->
+  <section id="screen-landing" class="screen active">
+    <div class="hero">
+      <div class="hero-eyebrow">강화군 교동면 청정 목장에서</div>
+      <h1 class="hero-title">재구매할 때마다<br>이 배합이 맞는지<br>또 고민하고 계신가요?</h1>
+    </div>
+    <div class="card">
+      <p class="body-text">
+        시중 산양유 제품은 대부분 균일 배합이라, 우리 아이 피부·소화기 상태에 맞는지 매번 성분표와 후기를 뒤져가며 추측해야 합니다.
+        반려동물 정보를 입력하면 AI가 참고용 맞춤 배합을 안내해드리고, 실제 원료의 생산 이력과 성분 검사 결과도 함께 확인하실 수 있습니다.
+      </p>
+      <button id="btn-start" class="btn btn-primary">시작하기</button>
+    </div>
+  </section>
+
+  <!-- ===== 화면 2: 프로필 입력 ===== -->
+  <section id="screen-profile" class="screen">
+    <h2 class="section-title">반려동물 정보 입력</h2>
+    <p class="section-desc">간단한 정보만 알려주시면 맞춤 배합을 참고 안내해드려요.</p>
+
+    <div class="card">
+      <form id="form-profile">
+        <label class="field">
+          <span class="label-text">반려동물 이름 <span class="req">*</span></span>
+          <input type="text" id="pet-name" placeholder="예: 초코" required>
+        </label>
+
+        <label class="field">
+          <span class="label-text">종류 <span class="req">*</span></span>
+          <select id="pet-type" required>
+            <option value="">선택해주세요</option>
+            <option value="강아지">강아지</option>
+            <option value="고양이">고양이</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="label-text">견종/묘종 (선택)</span>
+          <input type="text" id="pet-breed" placeholder="예: 말티즈">
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="label-text">나이(세) <span class="req">*</span></span>
+            <input type="number" id="pet-age" min="0" max="30" required>
+          </label>
+          <label class="field">
+            <span class="label-text">체중(kg)</span>
+            <input type="number" id="pet-weight" min="0" step="0.1">
+          </label>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label-text">최근 1년 내 병원 치료 목적 방문 사유 <span class="req">*</span> <span class="hint">(해당 항목 모두 선택)</span></legend>
+          <label class="checkbox-line"><input type="checkbox" name="visit-reason" value="피부"> 피부 문제</label>
+          <label class="checkbox-line"><input type="checkbox" name="visit-reason" value="소화기"> 소화기 문제</label>
+          <label class="checkbox-line"><input type="checkbox" name="visit-reason" value="해당없음"> 최근 병원 방문 없음</label>
+        </fieldset>
+
+        <label class="field">
+          <span class="label-text">현재 급여 중인 제품 (선택)</span>
+          <input type="text" id="current-product" placeholder="예: OO 펫밀크">
+        </label>
+
+        <label class="field">
+          <span class="label-text">특이사항 (선택)</span>
+          <textarea id="pet-notes" rows="2" placeholder="알레르기, 최근 증상 등 자유롭게 적어주세요"></textarea>
+        </label>
+
+        <label class="field">
+          <span class="label-text">재구매 시 원료 표시를 얼마나 신뢰하시나요? <span class="req">*</span></span>
+          <select id="trust-score" required>
+            <option value="">선택해주세요</option>
+            <option value="1">1 - 전혀 신뢰하지 않음</option>
+            <option value="2">2</option>
+            <option value="3">3 - 보통</option>
+            <option value="4">4</option>
+            <option value="5">5 - 매우 신뢰함</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="label-text">Anthropic API 키 (선택)</span>
+          <input type="password" id="api-key" placeholder="sk-ant-...">
+          <span class="hint">이 브라우저 세션에만 사용되며 서버나 코드에 저장되지 않습니다. 비워두면 실제 AI 호출 없이 데모 모드로 진행됩니다.</span>
+        </label>
+
+        <p id="profile-error" class="form-error" hidden></p>
+
+        <button type="submit" class="btn btn-primary">맞춤 추천 받기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== 화면 3: AI 추천 리포트 ===== -->
+  <section id="screen-report" class="screen">
+    <h2 class="section-title">맞춤 배합 추천 리포트</h2>
+
+    <div class="card">
+      <div id="report-loading" class="loading-box">
+        <div class="spinner"></div>
+        <p id="loading-text">정보를 분석하고 있어요...</p>
+      </div>
+
+      <div id="report-result" hidden>
+        <span id="demo-badge" class="badge" hidden>데모 모드 — 실제 AI를 호출하지 않은 예시 결과입니다</span>
+        <div class="report-card">
+          <p id="report-text"></p>
+        </div>
+
+        <p class="body-text small-note">
+          ※ 위 안내는 참고용 영양 설계 정보이며, 질병의 진단·치료·예방 효과를 의미하지 않습니다.
+        </p>
+
+        <div class="reaction-box">
+          <span class="label-text">이 추천이 도움이 되었나요?</span>
+          <div class="reaction-scale" id="reaction-scale">
+            <button type="button" class="reaction-btn" data-score="1">1</button>
+            <button type="button" class="reaction-btn" data-score="2">2</button>
+            <button type="button" class="reaction-btn" data-score="3">3</button>
+            <button type="button" class="reaction-btn" data-score="4">4</button>
+            <button type="button" class="reaction-btn" data-score="5">5</button>
+          </div>
+        </div>
+
+        <button id="btn-to-sample" class="btn btn-gold">원료 이력 확인하기</button>
+      </div>
+
+      <div id="report-error" class="form-error" hidden></div>
+    </div>
+  </section>
+
+  <!-- ===== 화면 4: 원료이력 + 샘플신청 ===== -->
+  <section id="screen-sample" class="screen">
+    <h2 class="section-title">원료 생산 이력 확인</h2>
+
+    <div class="card">
+      <div class="cert-box">
+        <div class="cert-row"><span>생산지</span><span>인천광역시 강화군 교동면</span></div>
+        <div class="cert-row"><span>배치번호</span><span id="cert-batch">GC-20260823-01</span></div>
+        <div class="cert-row"><span>세균수 검사 결과</span><span>4,200개/mL (특등급 기준 5,000개/mL 미만)</span></div>
+        <div class="cert-row"><span>검사일자</span><span id="cert-date">2026-08-20</span></div>
+      </div>
+      <p class="body-text small-note">※ 위 검사 결과는 MVP 검증용 예시이며, 실제 서비스에서는 배치별 실제 성적서로 대체됩니다.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="sub-title">무료 샘플 신청</h3>
+      <form id="form-sample">
+        <label class="field">
+          <span class="label-text">이름 <span class="req">*</span></span>
+          <input type="text" id="applicant-name" required>
+        </label>
+        <label class="field">
+          <span class="label-text">연락처(전화 또는 이메일) <span class="req">*</span></span>
+          <input type="text" id="applicant-contact" required>
+        </label>
+
+        <label class="consent-line">
+          <input type="checkbox" id="consent-check">
+          입력하신 이름과 연락처는 샘플 발송 및 2주 후 사용 후기 조사 목적으로만 사용되며, 조사 종료 후 파기됩니다. <strong>[동의합니다]</strong>
+        </label>
+
+        <p id="sample-error" class="form-error" hidden></p>
+
+        <button type="submit" class="btn btn-primary">샘플 신청하기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== 화면 5: 완료 ===== -->
+  <section id="screen-done" class="screen">
+    <div class="card center-card">
+      <div class="done-icon">✓</div>
+      <h2 class="section-title">신청이 접수되었습니다</h2>
+      <p class="body-text">2주 후 실제 사용 후기를 여쭤보는 연락을 드릴게요. 참여해주셔서 감사합니다.</p>
+    </div>
+  </section>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
